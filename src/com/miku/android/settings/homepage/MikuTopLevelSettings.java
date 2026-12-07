@@ -147,6 +147,10 @@ public class MikuTopLevelSettings extends TopLevelSettings {
         return mAdapter;
     }
 
+    int getUniformCardHeight() {
+        return mGridLayoutManager != null ? mGridLayoutManager.getUniformCardHeight() : 0;
+    }
+
     @Override
     public void setHighlightPreferenceKey(String prefKey) {
         super.setHighlightPreferenceKey(prefKey);
