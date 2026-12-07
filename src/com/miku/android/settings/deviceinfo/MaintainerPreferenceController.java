@@ -49,8 +49,11 @@ public class MaintainerPreferenceController extends BasePreferenceController {
 
     @Override
     public CharSequence getSummary() {
-        return SystemProperties.get(MAINTAINER_NAME_PROPERTY,
-                mContext.getString(R.string.device_info_default));
+        final String formatted = MikuDeviceInfoCardPreferenceController.formatMaintainer(
+                SystemProperties.get(MAINTAINER_NAME_PROPERTY, ""));
+        return TextUtils.isEmpty(formatted)
+                ? mContext.getString(R.string.device_info_default)
+                : formatted;
     }
 
     @Override

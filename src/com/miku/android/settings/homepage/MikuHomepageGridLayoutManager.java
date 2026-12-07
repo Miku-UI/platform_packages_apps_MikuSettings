@@ -23,16 +23,25 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.miku.android.settings.R;
+import com.miku.android.settings.widget.MikuHomepageCard;
 
 /** Grid that picks a column count from the available width and measures every tile. */
 final class MikuHomepageGridLayoutManager extends GridLayoutManager {
 
     private final Context mContext;
+    private int mUniformCardHeight;
+    private int mLastMeasuredWidth;
+    private float mLastFontScale;
+    private boolean mResolvingUniformHeight;
 
     MikuHomepageGridLayoutManager(Context context) {
         super(context, /* spanCount= */ 1);
         mContext = context;
         setMeasurementCacheEnabled(false);
+    }
+
+    int getUniformCardHeight() {
+        return mUniformCardHeight;
     }
 
     @Override
@@ -46,6 +55,74 @@ final class MikuHomepageGridLayoutManager extends GridLayoutManager {
     public void onLayoutChildren(RecyclerView.Recycler recycler, RecyclerView.State state) {
         updateSpanCount(getWidth());
         super.onLayoutChildren(recycler, state);
+        if (state.isPreLayout() || mResolvingUniformHeight) {
+            return;
+        }
+        resolveUniformCardHeight(recycler, state);
+    }
+
+    private void resolveUniformCardHeight(RecyclerView.Recycler recycler,
+            RecyclerView.State state) {
+        final int minHeight = mContext.getResources()
+                .getDimensionPixelSize(R.dimen.miku_homepage_card_height);
+        final int width = getWidth();
+        final float fontScale = mContext.getResources().getConfiguration().fontScale;
+        final boolean layoutMetricsChanged = width != mLastMeasuredWidth
+                || Float.compare(fontScale, mLastFontScale) != 0;
+        final int childCount = getChildCount();
+
+        int maxNaturalHeight = minHeight;
+        boolean hasVisibleCard = false;
+        for (int i = 0; i < childCount; i++) {
+            final View child = getChildAt(i);
+            if (!(child instanceof MikuHomepageCard) || child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            final int cardWidth = child.getMeasuredWidth();
+            if (cardWidth <= 0) {
+                continue;
+            }
+            hasVisibleCard = true;
+            maxNaturalHeight = Math.max(maxNaturalHeight,
+                    ((MikuHomepageCard) child).measureNaturalHeight(cardWidth));
+        }
+        if (!hasVisibleCard) {
+            return;
+        }
+
+        final int targetHeight;
+        if (!layoutMetricsChanged && childCount < state.getItemCount() && mUniformCardHeight > 0) {
+            targetHeight = Math.max(mUniformCardHeight, maxNaturalHeight);
+        } else {
+            targetHeight = maxNaturalHeight;
+        }
+
+        mLastMeasuredWidth = width;
+        mLastFontScale = fontScale;
+        mUniformCardHeight = targetHeight;
+
+        boolean needsRelayout = false;
+        for (int i = 0; i < childCount; i++) {
+            final View child = getChildAt(i);
+            if (!(child instanceof MikuHomepageCard) || child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            final MikuHomepageCard card = (MikuHomepageCard) child;
+            card.setTargetHeight(targetHeight);
+            if (card.getMeasuredHeight() != targetHeight) {
+                card.forceLayout();
+                needsRelayout = true;
+            }
+        }
+        if (!needsRelayout) {
+            return;
+        }
+        mResolvingUniformHeight = true;
+        try {
+            super.onLayoutChildren(recycler, state);
+        } finally {
+            mResolvingUniformHeight = false;
+        }
     }
 
     private void updateSpanCount(int width) {

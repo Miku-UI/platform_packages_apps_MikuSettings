@@ -212,7 +212,9 @@ final class MikuHomepagePreferenceAdapter extends PreferenceGroupAdapter {
                 && TextUtils.equals(mHighlightKey, preference.getKey());
         itemView.setActivated(highlight);
         if (itemView instanceof MikuHomepageCard) {
-            bindEntrance((MikuHomepageCard) itemView, preference, position);
+            final MikuHomepageCard card = (MikuHomepageCard) itemView;
+            card.setTargetHeight(mFragment.getUniformCardHeight());
+            bindEntrance(card, preference, position);
         }
     }
 

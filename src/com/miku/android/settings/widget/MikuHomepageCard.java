@@ -26,7 +26,7 @@ import android.widget.FrameLayout;
 
 import com.miku.android.settings.R;
 
-/** Homepage tile; every card uses the same height so two-line summaries fit without extra empty space. */
+/** Homepage tile; every card shares a uniform height with miku_homepage_card_height as floor. */
 public class MikuHomepageCard extends FrameLayout {
 
     /** VComic ListItemEntrance timings, twice as slow. */
@@ -40,6 +40,7 @@ public class MikuHomepageCard extends FrameLayout {
     private final Runnable mStartEntrance = this::startEntranceWhenReady;
     private StateListAnimator mHeldStateListAnimator;
     private boolean mEntrancePlaying;
+    private int mTargetHeight;
 
     public MikuHomepageCard(Context context) {
         super(context);
@@ -104,10 +105,43 @@ public class MikuHomepageCard extends FrameLayout {
         }
     }
 
+    public int getTargetHeight() {
+        return mTargetHeight;
+    }
+
+    public void setTargetHeight(int heightPx) {
+        final int clamped = Math.max(0, heightPx);
+        if (mTargetHeight == clamped) {
+            return;
+        }
+        mTargetHeight = clamped;
+        forceLayout();
+    }
+
+    /**
+     * Measure the card's natural content height for the given width without disturbing its
+     * current measured dimensions.
+     */
+    public int measureNaturalHeight(int widthPx) {
+        final int savedWidth = getMeasuredWidth();
+        final int savedHeight = getMeasuredHeight();
+        super.onMeasure(
+                MeasureSpec.makeMeasureSpec(widthPx, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        final int naturalHeight = getMeasuredHeight();
+        if (savedWidth > 0 && savedHeight > 0 && naturalHeight != savedHeight) {
+            super.onMeasure(
+                    MeasureSpec.makeMeasureSpec(savedWidth, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(savedHeight, MeasureSpec.EXACTLY));
+        }
+        return naturalHeight;
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        final int height = getResources()
+        final int minHeight = getResources()
                 .getDimensionPixelSize(R.dimen.miku_homepage_card_height);
+        final int height = Math.max(minHeight, mTargetHeight);
         super.onMeasure(widthMeasureSpec,
                 MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
     }

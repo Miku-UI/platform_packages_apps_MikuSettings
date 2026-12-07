@@ -49,6 +49,7 @@ public class MikuDeviceInfoCardPreferenceController extends BasePreferenceContro
     private static final String BUILD_TYPE_OFFICIAL = "OFFICIAL";
     private static final String BUILD_TYPE_COMMUNITY = "COMMUNITY";
     private static final Pattern KERNEL_VERSION = Pattern.compile("^(\\d+(?:\\.\\d+)*)");
+    private static final Pattern MAINTAINER_SEPARATOR = Pattern.compile("\\s*[,，]\\s*");
     private static final int[] RAM_SKUS_GB = {
             1, 2, 3, 4, 6, 8, 10, 12, 16, 18, 24, 32, 48, 64
     };
@@ -223,7 +224,24 @@ public class MikuDeviceInfoCardPreferenceController extends BasePreferenceContro
     }
 
     private String getMaintainer() {
-        return fallback(SystemProperties.get(MAINTAINER_PROPERTY, ""));
+        return fallback(formatMaintainer(SystemProperties.get(MAINTAINER_PROPERTY, "")));
+    }
+
+    static String formatMaintainer(String raw) {
+        if (TextUtils.isEmpty(raw)) {
+            return "";
+        }
+        final String[] parts = MAINTAINER_SEPARATOR.split(raw.trim());
+        final StringBuilder sb = new StringBuilder();
+        for (String part : parts) {
+            if (!part.isEmpty()) {
+                if (sb.length() > 0) {
+                    sb.append('\n');
+                }
+                sb.append(part);
+            }
+        }
+        return sb.toString();
     }
 
     private String fallback(String value) {
